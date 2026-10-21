@@ -2,7 +2,7 @@
   "expo": {
     "name": "Elsewhere",
     "slug": "elsewhere-focus",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#f8f6ef",
@@ -14,22 +14,45 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.example.elsewhere"
+      "bundleIdentifier": "com.pixbie.elsewhere"
     },
     "android": {
-      "package": "com.example.elsewhere",
+      "package": "com.pixbie.elsewhere",
+      "versionCode": 2,
       "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.VIBRATE"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#f8f6ef"
       }
     },
+    "plugins": [
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ]
+    ],
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png",
       "name": "Elsewhere — make room for you",
       "shortName": "Elsewhere",
       "description": "Make time for what matters to you. Personal goals, small actions, and calm focus sessions."
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a1c0e944-8419-4576-85ec-b27cc593a5aa"
+      }
+    },
+    "owner": "pixbie"
   }
 }

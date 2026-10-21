@@ -6,6 +6,7 @@ export const STORAGE_KEY = 'elsewhere.app.v1';
 export interface KeyValueStorage {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
+  replaceItem?(key: string, value: string): Promise<void>;
   removeItem(key: string): Promise<void>;
 }
 
@@ -18,12 +19,14 @@ export interface LoadResult {
 export interface AppRepository {
   load(): Promise<LoadResult>;
   save(data: AppData): Promise<void>;
+  replace(data: AppData): Promise<AppData>;
   clear(): Promise<void>;
 }
 
 /**
  * Storage operations run in order. Reading never repairs or replaces saved bytes.
- * Damaged data locks saving until the user clears it or a clean retry succeeds.
+ * Damaged data locks ordinary saving until an explicit reset/replacement or clean
+ * retry succeeds. A replacement never deletes the old value before writing.
  */
 export function createRepository(storage: KeyValueStorage): AppRepository {
   let operationTail: Promise<void> = Promise.resolve();
@@ -41,6 +44,12 @@ export function createRepository(storage: KeyValueStorage): AppRepository {
     hasLoaded = true;
     recoveryRequired = true;
     return { data: initialData(), warnings, needsRecovery: true };
+  }
+
+  function capture(data: AppData): { data: AppData; serialized: string } {
+    const validated = validateAndRestoreData(data);
+    if (validated.warnings.length > 0) throw new Error(validated.warnings.join(' '));
+    return { data: validated.data, serialized: JSON.stringify(validated.data) };
   }
 
   return {
@@ -83,9 +92,7 @@ export function createRepository(storage: KeyValueStorage): AppRepository {
       // previously queued write. Normalize to plain fields before stringifying.
       let serialized: string;
       try {
-        const validated = validateAndRestoreData(data);
-        if (validated.warnings.length > 0) throw new Error(validated.warnings.join(' '));
-        serialized = JSON.stringify(validated.data);
+        serialized = capture(data).serialized;
       } catch {
         return Promise.reject(new Error('The current app data is invalid and was not saved.'));
       }
@@ -93,6 +100,25 @@ export function createRepository(storage: KeyValueStorage): AppRepository {
         if (!hasLoaded) throw new Error('Load your saved data before saving changes.');
         if (recoveryRequired) throw new Error('Your saved data needs recovery. Retry loading it or explicitly start fresh before saving.');
         await storage.setItem(STORAGE_KEY, serialized);
+      });
+    },
+
+    replace(data) {
+      // This is an explicit user-confirmed import, not an ordinary optimistic
+      // save. Capture before queueing; publish the normalized snapshot only after
+      // its write succeeds. Failed imports leave the previous recovery gate.
+      let snapshot: { data: AppData; serialized: string };
+      try {
+        snapshot = capture(data);
+      } catch {
+        return Promise.reject(new Error('The backup data is invalid and was not imported.'));
+      }
+      return enqueue(async () => {
+        if (!hasLoaded) throw new Error('Load your saved data before importing a backup.');
+        if (storage.replaceItem) await storage.replaceItem(STORAGE_KEY, snapshot.serialized);
+        else await storage.setItem(STORAGE_KEY, snapshot.serialized);
+        recoveryRequired = false;
+        return snapshot.data;
       });
     },
 

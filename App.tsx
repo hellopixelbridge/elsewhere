@@ -2,17 +2,20 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, ArrowRight, Check, Play, ShieldOff, SlidersHorizontal, Sparkles, Sun, Target, X } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, Play, SlidersHorizontal, Sparkles, Sun, Target, X } from 'lucide-react-native';
 import { activities } from './src/data/activities';
 import { addProgressEntry, createGoal, editProgressEntry, finishSession, reconcileSession, removeProgressEntry, startSession, updateGoal } from './src/domain/model';
 import type { Activity, AppData, FocusSession, Goal, GoalInput, ProgressEntry, Reflection, SessionInput } from './src/domain/types';
 import { useAppData } from './src/services/useAppData';
+import { parseBackup, serializeBackup } from './src/domain/backup';
+import { chooseBackupFile, shareBackupFile } from './src/services/backupFiles';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { IdeasScreen } from './src/screens/IdeasScreen';
 import { GoalDetailScreen, GoalFormScreen, GoalsScreen, ProgressEntryScreen } from './src/screens/GoalScreens';
 import { FocusScreen, ReflectionScreen, SetupScreen } from './src/screens/SessionScreens';
+import { SettingsScreen } from './src/screens/SettingsScreen';
 import { BookCollage } from './src/ui/BookCollage';
-import { AppText, EmptyState, PaperCard, PrimaryButton, TextButton } from './src/ui/primitives';
+import { AppText, EmptyState, PrimaryButton, TextButton } from './src/ui/primitives';
 import { colors, radii, space } from './src/ui/theme';
 
 type Tab = 'home' | 'ideas' | 'progress';
@@ -36,6 +39,9 @@ function ElsewhereApp() {
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupMessage, setBackupMessage] = useState('');
+  const backupInFlight = useRef(false);
   const restored = useRef(false);
   const scroll = useRef<ScrollView>(null);
 
@@ -124,6 +130,48 @@ function ElsewhereApp() {
     setConfirmation({title:'Start fresh?',message:'This removes your goals, progress updates, and sessions from this app on this device. This cannot be undone.',label:'Delete my app data',action:reset});
   }
 
+  async function runBackupOperation(action:()=>Promise<void>) {
+    if(backupInFlight.current)return;
+    backupInFlight.current=true;setBackupBusy(true);setBackupMessage('');setError('');
+    try{await action();}
+    finally{backupInFlight.current=false;setBackupBusy(false);}
+  }
+
+  function askExport() {
+    if(backupInFlight.current)return;
+    setConfirmation({title:'Save a copy of your progress?',message:'This file includes your goals, check-ins, sessions, and reflections as readable text. It is not encrypted. Choose a private place to save it.',label:Platform.OS==='web'?'Download backup':Platform.OS==='android'?'Choose backup folder':'Open backup save options',action:()=>runBackupOperation(async()=>{
+      const exportedAt=Date.now();
+      const contents=serializeBackup(store.getSnapshot(),exportedAt);
+      const filename=`elsewhere-backup-${new Date(exportedAt).toISOString().replace(/[:.]/g,'-')}.json`;
+      const result=await shareBackupFile(contents,filename);
+      setBackupMessage(result==='saved'?'Backup saved in your chosen folder.':result==='download-requested'?'Backup download requested. Check your Downloads folder.':result==='shared'?'Backup save options closed. If you chose a destination, check there for your file.':'');
+    })});
+  }
+
+  async function chooseImport() {
+    if(backupInFlight.current)return;
+    try{
+      await runBackupOperation(async()=>{
+        if(store.getSnapshot().sessions.some(session=>session.status==='active'))throw new Error('Finish your running session before importing a backup.');
+        const contents=await chooseBackupFile();
+        if(contents===null)return;
+        const preview=parseBackup(contents);
+        const date=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(preview.exportedAt);
+        const count=(amount:number,label:string)=>`${amount} ${label}${amount===1?'':'s'}`;
+        const summary=`Backup from ${date}: ${count(preview.counts.goals,'goal')}, ${count(preview.counts.entries,'check-in')}, and ${count(preview.counts.sessions,'session')}.`;
+        const timers=preview.activeSessionsClosed?' Timers from the backup will not restart.':'';
+        const replacement=store.recovery.length?'This will replace the unreadable data saved on this device.':'This will replace your current goals, progress, and sessions on this device. Export a backup first if you want to keep them.';
+        setConfirmation({title:'Review your backup',message:`${summary}\n\n${replacement} Nothing will be merged.${timers}`,label:'Replace with this backup',action:()=>runBackupOperation(async()=>{
+          if(store.getSnapshot().sessions.some(session=>session.status==='active'))throw new Error('Finish your running session before importing a backup.');
+          await store.restore(preview.data);
+          restored.current=true;
+          goTab('home');
+          setBackupMessage('Your backup was imported. Your confirmed progress is ready.');
+        })});
+      });
+    }catch(cause){setError(errorMessage(cause));}
+  }
+
   const active=data.sessions.find(session=>session.status==='active');
   const isTab=tabs.some(tab=>tab.id===route.name);
   const selectedTab:Tab=route.name==='ideas'?'ideas':route.name==='progress'||['goal','goal-form','check-in'].includes(route.name)?'progress':'home';
@@ -178,7 +226,7 @@ function ElsewhereApp() {
       if(!session)return <MissingScreen onBack={()=>goTab('home')} />;
       return <ReflectionScreen session={session} onAnswer={answer=>saveReflection(session,answer)} />;
     }
-    return <SettingsScreen onReset={askReset} />;
+    return <SettingsScreen onReset={askReset} onExport={askExport} onImport={()=>void chooseImport()} backupBusy={backupBusy} hasActiveSession={!!active} backupMessage={backupMessage} encrypted={store.localStorageProtection==='encrypted'} />;
   }
 
   const loaded=!store.loading&&store.recovery.length===0;
@@ -190,9 +238,10 @@ function ElsewhereApp() {
         {loaded&&data.onboardingComplete?<Pressable accessibilityRole="button" accessibilityLabel={route.name==='settings'?'Close settings':'Settings'} onPress={()=>route.name==='settings'?back():navigate({name:'settings'})} style={styles.iconButton}>{route.name==='settings'?<X size={21} color={colors.ink} />:<SlidersHorizontal size={21} color={colors.ink} />}</Pressable>:null}
       </View>
 
-      {store.loading?<View style={styles.loading}><ActivityIndicator size="large" color={colors.deepGreen} /><AppText style={styles.muted}>A little room for you…</AppText></View>:store.recovery.length?<View style={styles.recovery}><EmptyState title="Let's open this safely." description={store.recovery.join(' ')} /><PrimaryButton label="Try again" onPress={()=>{restored.current=false;void store.reload();}} /><TextButton label="Start fresh" onPress={askReset} /></View>:!data.onboardingComplete?<ScrollView contentContainerStyle={styles.grow}><Onboarding onStart={()=>attempt(()=>{apply(current=>({...current,onboardingComplete:true}));})} /></ScrollView>:<>
+      {store.loading?<View style={styles.loading}><ActivityIndicator size="large" color={colors.deepGreen} /><AppText style={styles.muted}>A little room for you…</AppText></View>:store.recovery.length?<View style={styles.recovery}><EmptyState title="Let's open this safely." description={store.recovery.join(' ')} />{error?<AppText accessibilityRole="alert">{error}</AppText>:null}<PrimaryButton label="Try again" disabled={backupBusy} onPress={()=>{restored.current=false;void store.reload();}} /><TextButton label="Import a backup" disabled={backupBusy} onPress={()=>void chooseImport()} /><TextButton label="Start fresh" disabled={backupBusy} onPress={askReset} /></View>:!data.onboardingComplete?<ScrollView contentContainerStyle={styles.grow}><Onboarding onStart={()=>attempt(()=>{apply(current=>({...current,onboardingComplete:true}));})} /></ScrollView>:<>
         {store.storageError?<View style={styles.notice}><AppText variant="caption" accessibilityRole="alert">{store.storageError}</AppText><TextButton label="Retry saving" onPress={store.retrySave} /></View>:null}
         {error?<View style={styles.notice}><AppText accessibilityRole="alert">{error}</AppText><TextButton label="Dismiss" onPress={()=>setError('')} /></View>:null}
+        {backupMessage&&route.name!=='settings'?<View style={styles.notice}><AppText accessibilityLiveRegion="polite" variant="caption">{backupMessage}</AppText><TextButton label="Dismiss" onPress={()=>setBackupMessage('')} /></View>:null}
         {active&&route.name!=='focus'?<Pressable style={styles.activeNotice} accessibilityRole="button" accessibilityLabel="Return to your running focus session" onPress={()=>navigate({name:'focus',id:active.id})}><Play size={15} color={colors.ink} /><AppText variant="caption" style={styles.activeText}>Your time is running</AppText><AppText variant="caption" style={styles.activeText}>Return →</AppText></Pressable>:null}
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS==='ios'?'padding':undefined}>
           <ScrollView ref={scroll} key={route.name+('id' in route?route.id:'')} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.grow} showsVerticalScrollIndicator={false}>{renderRoute()}</ScrollView>
@@ -216,10 +265,6 @@ function Onboarding({onStart}:{onStart:()=>void}) {
 
 function MissingScreen({onBack}:{onBack:()=>void}) {
   return <View style={styles.padded}><EmptyState title="Let's start here." description="That item is no longer available." /><PrimaryButton label="Go back" onPress={onBack} /></View>;
-}
-
-function SettingsScreen({onReset}:{onReset:()=>void}) {
-  return <View style={styles.padded}><AppText variant="caption" style={styles.kicker}>YOUR CHOICES</AppText><AppText variant="title">Keep it{ '\n' }comfortable.</AppText><PaperCard style={styles.settingsCard}><ShieldOff size={23} color={colors.deepGreen} /><AppText variant="heading">App blocking is unavailable</AppText><AppText style={styles.muted}>This build gives you a real plan and timer. It does not restrict other apps.</AppText></PaperCard><PaperCard style={styles.settingsCard}><Check size={23} color={colors.deepGreen} /><AppText variant="heading">Private by default</AppText><AppText style={styles.muted}>Goals and check-ins are saved locally. No account, ads, or analytics. Local data is not encrypted by the app.</AppText><AppText variant="caption">Removing the app or clearing browser storage may remove this data.</AppText></PaperCard><AppText variant="heading">Your data</AppText><AppText style={styles.muted}>Start fresh whenever you want. This removes goals, progress, and sessions from this device.</AppText><TextButton label="Delete all my app data" onPress={onReset} /><AppText variant="caption">Elsewhere · first build · 0.1.0</AppText></View>;
 }
 
 function SessionHistory({data,onOpen}:{data:AppData;onOpen:(session:FocusSession)=>void}) {

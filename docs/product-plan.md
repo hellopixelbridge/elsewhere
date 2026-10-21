@@ -3,7 +3,7 @@
 **Working concept:** Make room for what matters to you.
 
 **Prepared:** 19 October 2026
-**Stage:** First working native-target development project implemented in React Native/Expo; signed device builds and native app protection remain pending.
+**Stage:** Android beta 0.2.0 built with React Native/Expo, portable backups, and native encrypted storage. Physical-device verification, a signed iPhone build, and native app protection remain pending.
 **Platforms:** Native iPhone and Android.
 
 **Initial audience assumption:** Ages 13–17 who want help changing their own scrolling habits. Launch market, languages, budget, and team remain to be selected.

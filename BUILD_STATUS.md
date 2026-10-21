@@ -1,4 +1,23 @@
-# Build status — 19 October 2026
+# Build status
+
+## Android beta 0.2.0 — 21 October 2026
+
+- Added versioned JSON backup export/import, explicit replacement review, a 5 MiB file bound, complete record validation, and safe imported timer handling.
+- Android export saves directly into a user-selected folder through the Storage Access Framework. iOS uses the share sheet; browser export requests a local download. Backup files are readable plaintext.
+- Standalone native builds use AES-256-GCM snapshot encryption and an Expo SecureStore key. Expo Go/browser previews intentionally retain their existing unencrypted data. No standalone plaintext fallback is allowed.
+- Added migration, authentication/tampering, missing-key recovery, durable replacement, concurrency, and reset regression tests. Full suite: 67 passed. TypeScript passed.
+- Real Node AES-GCM exercises the storage wrapper. Mocked Expo-module checks exercise native bridge calls and Unicode encoding; these do not verify hardware encryption or SecureStore on a physical phone.
+- Browser checks passed on an isolated test origin: import review cancellation leaves the empty dataset; a valid Unicode backup restores five pages and two ended sessions; a damaged-reference backup is rejected; reload preserves the current records; export produces a readable JSON file. The final web build shows the preview-storage disclosure and no browser console errors in those checks.
+- Production web, Android Hermes, and iOS Hermes bundles compiled. The updated Android Expo Go JavaScript preview also compiled; its complete public download, SHA-256, manifest, and unchanged anonymous experience scope passed verification.
+- EAS owner `pixbie`, project `a1c0e944-8419-4576-85ec-b27cc593a5aa`; Android application ID `com.pixbie.elsewhere`, version `0.2.0`, version code `2`. A managed Android signing key was created in the developer's Expo account.
+- Internal APK build completed: [EAS build 93337c60](https://expo.dev/accounts/pixbie/projects/elsewhere-focus/builds/93337c60-309b-4135-8b48-95474dd7e089). The final APK is 77,757,706 bytes, SHA-256 `11a27f4b434cd7cacec0a0b4e7ee79b30e696e679718646506b2fb64ce360d03`.
+- Final APK inspection confirmed the package/version, `allowBackup=false`, `debuggable=false`, native libraries, and Hermes bytecode. Broad storage, overlay, biometric/fingerprint, and vibration permissions are absent. Declared permissions are `android.permission.INTERNET` and the app's non-exported receiver permission. APK signing-block structure is present; signatures were not independently verified cryptographically. No app code was executed by the inspection.
+- The first diagnostic APK revealed unused library permissions; they were removed before the final build. Intermediate files are grouped under the workspace's `work/` directory. The final installer, phone QR, and transfer guide are in the adjacent `android-beta` deliverable folder.
+- Physical Android installation, native folder picking, SecureStore/Expo Crypto behavior, lifecycle and screen-lock checks, reinstall/key-loss behavior, and assistive technology checks remain outstanding. App blocking and cloud sync remain unavailable. No store release was made.
+
+The EAS source archive uses `.easignore` and excludes dependencies, Git internals, documentation, local environment files, and signing material. Build tooling/state/caches stay outside this repository under the original workspace's `work/` directory.
+
+## Historical first build — 19 October 2026
 
 ## Completed
 
@@ -44,7 +63,7 @@ The saved preview image shows the clean app after test data removal.
 
 ## Verification limits and remaining work
 
-- No signed iPhone IPA or Android APK was built. This Windows environment has no Android SDK or macOS/Xcode.
+- At the historical 0.1 checkpoint, no signed iPhone IPA or Android APK was built. The later Android beta above uses EAS Build; this Windows environment has no Android SDK or macOS/Xcode.
 - Beyond the user-confirmed Android launch, detailed native rendering, assistive technologies, OS lifecycle behavior, and standalone physical-device installation still need testing.
 - App blocking is intentionally unavailable. The native restriction adapters and platform permission/entitlement validation are not implemented.
 - No background notification or reminder feature is included.

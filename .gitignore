@@ -1,4 +1,5 @@
 node_modules/
+work/
 .expo/
 .expo-local-state/
 dist/

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { localStorage, localStorageProtection } from './localStorage';
 import { initialData } from '../domain/model';
 import type { AppData } from '../domain/types';
 import { createRepository } from './repository';
 
-const repository = createRepository(AsyncStorage);
+const repository = createRepository(localStorage);
 
 export function useAppData() {
   const [data, setData] = useState<AppData>(initialData);
@@ -16,10 +16,14 @@ export function useAppData() {
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
   const [storageError, setStorageError] = useState('');
   const mounted = useRef(true);
+  const transition = useRef<'load' | 'clear' | 'restore' | null>(null);
 
   const load = useCallback(async () => {
+    if (transition.current) return;
+    transition.current = 'load';
     setLoading(true);
     blocked.current = true;
+    ++revision.current;
     try {
       const result = await repository.load();
       if (!mounted.current) return;
@@ -33,6 +37,7 @@ export function useAppData() {
       if (!mounted.current) return;
       setRecovery(['Your saved data could not be opened. Your original data has been kept.']);
     } finally {
+      transition.current = null;
       if (mounted.current) setLoading(false);
     }
   }, []);
@@ -68,6 +73,8 @@ export function useAppData() {
   }, [save]);
 
   const clear = useCallback(async () => {
+    if (transition.current) throw new Error('Wait for the current data operation to finish.');
+    transition.current = 'clear';
     const previouslyBlocked = blocked.current;
     // Close the mutation gate before awaiting queued writes or removal. A timer
     // expiry must never queue the old dataset behind an explicit reset.
@@ -89,13 +96,50 @@ export function useAppData() {
       setStorageError('Your data could not be removed. Please try again.');
       throw error;
     } finally {
+      transition.current = null;
       setLoading(false);
     }
   }, []);
+
+  const restore = useCallback(async (next: AppData) => {
+    if (transition.current) throw new Error('Wait for the current data operation to finish.');
+    transition.current = 'restore';
+    const previouslyBlocked = blocked.current;
+    // Block timer expiry and other mutations before awaiting the operation queue.
+    // The currently open data remains in memory until replacement is durable.
+    blocked.current = true;
+    ++revision.current;
+    setLoading(true);
+    setSaveState('saving');
+    try {
+      const saved = await repository.replace(next);
+      dataRef.current = saved;
+      blocked.current = false;
+      if (!mounted.current) return;
+      setData(saved);
+      setRecovery([]);
+      setStorageError('');
+      setSaveState('saved');
+    } catch (error) {
+      blocked.current = previouslyBlocked;
+      if (mounted.current) {
+        setSaveState('error');
+        setStorageError(previous => previous || 'The backup could not be saved. Your current app data is still open. Please try again.');
+      }
+      throw error;
+    } finally {
+      transition.current = null;
+      if (mounted.current) setLoading(false);
+    }
+  }, []);
+
+  // Export reads at confirmation time, including any current unsaved edits. The
+  // backup formatter captures/validates this value before asynchronous sharing.
+  const getSnapshot = useCallback((): AppData => dataRef.current, []);
 
   const retrySave = useCallback(() => {
     if (!blocked.current) save(dataRef.current);
   }, [save]);
 
-  return { data, loading, recovery, apply, clear, reload:load, saveState, storageError, retrySave };
+  return { data, loading, recovery, apply, clear, restore, getSnapshot, reload:load, saveState, storageError, retrySave, localStorageProtection };
 }
