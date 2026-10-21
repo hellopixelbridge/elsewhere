@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Elsewhere",
+    "slug": "elsewhere-focus",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f8f6ef",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-mark.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f8f6ef"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.elsewhere"
+    },
+    "android": {
+      "package": "com.example.elsewhere",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#f8f6ef"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "Elsewhere — make room for you",
+      "shortName": "Elsewhere",
+      "description": "Make time for what matters to you. Personal goals, small actions, and calm focus sessions."
+    }
+  }
+}
