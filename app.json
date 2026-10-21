@@ -7,18 +7,13 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#f8f6ef",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-mark.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#f8f6ef"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.pixbie.elsewhere"
     },
     "android": {
       "package": "com.pixbie.elsewhere",
-      "versionCode": 2,
+      "versionCode": 3,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -34,6 +29,15 @@
       }
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-mark.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#f8f6ef"
+        }
+      ],
       [
         "expo-secure-store",
         {

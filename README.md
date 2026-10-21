@@ -44,6 +44,7 @@ npm run ios        # iOS simulator requires macOS and Xcode
 ```sh
 npm run typecheck
 npm test
+npx expo-doctor@latest
 npm run export
 ```
 
@@ -51,7 +52,9 @@ The tests cover domain rules, backup validation, Unicode limits, imported timer 
 
 ## Native builds
 
-The configured Android application ID and iOS bundle ID are `com.pixbie.elsewhere`. Android `versionCode` is `2`; the app version is `0.2.0`. The project belongs to Expo developer account `pixbie`, with EAS project ID `a1c0e944-8419-4576-85ec-b27cc593a5aa`. This developer build account is separate from the app: people using Elsewhere do not sign in or create an account.
+The configured Android application ID and iOS bundle ID are `com.pixbie.elsewhere`. Android `versionCode` is `3`; the app version is `0.2.0`. The project belongs to Expo developer account `pixbie`, with EAS project ID `a1c0e944-8419-4576-85ec-b27cc593a5aa`. This developer build account is separate from the app: people using Elsewhere do not sign in or create an account.
+
+The native launch screen uses the SDK 57 `expo-splash-screen` config plugin, with the original cream background and transparent mark. The obsolete top-level `splash` configuration was removed. It hides automatically when the app is ready; verify its appearance with a cold launch of a release APK. [Expo SDK 57 splash-screen configuration](https://docs.expo.dev/versions/v57.0.0/sdk/splash-screen/#configuration).
 
 `eas.json` includes an internal `preview` profile that produces an Android APK. From this directory, use the normal EAS sign-in flow with an account authorized for this project:
 
@@ -61,7 +64,7 @@ npx eas-cli login                 # If not already signed in to an authorized ac
 npx eas-cli build --platform android --profile preview
 ```
 
-Follow EAS's normal signing prompts and protect the developer account and signing credentials. Do not commit access tokens or signing keys. The [internal Android beta build](https://expo.dev/accounts/pixbie/projects/elsewhere-focus/builds/93337c60-309b-4135-8b48-95474dd7e089) completed on 21 October 2026. Its downloaded APK passed identity, backup/debug flags, and permission inspection. Native installation, encryption, and lifecycle behavior still require physical-device testing. See `BUILD_STATUS.md` for artifact details and verification limits. No Google Play, App Store, or TestFlight release was made.
+Follow EAS's normal signing prompts and protect the developer account and signing credentials. Do not commit access tokens or signing keys. The [internal Android beta build](https://expo.dev/accounts/pixbie/projects/elsewhere-focus/builds/bdca76d4-ecec-496d-ad0e-0a8514b4cb24) completed on 21 October 2026. Its downloaded APK passed identity, backup/debug flags, and permission inspection. Native installation, encryption, and lifecycle behavior still require physical-device testing. See `BUILD_STATUS.md` for artifact details and verification limits. No Google Play, App Store, or TestFlight release was made.
 
 Expo can also generate native projects with `npx expo prebuild`. Local Android builds require the Android SDK; local iPhone builds require macOS/Xcode.
 
@@ -99,7 +102,7 @@ To move existing Android test data into the standalone app:
 
 1. Open the updated **0.2.0 Expo Go preview** in the same existing test experience. Confirm that your 0.1.0 goals and totals are still visible; do not clear or uninstall Expo Go first.
 2. Export a backup from Settings and verify that the private JSON file was saved.
-3. Once the APK is available, install/open Elsewhere and use Settings to import that file. Review the replacement summary before confirming.
+3. Install/open Elsewhere from the current APK and use Settings to import that file. Review the replacement summary before confirming.
 4. Verify your goals, check-ins, and session history in the installed app. Keep the backup privately for recovery.
 
 Expo Go, the browser companion, and the standalone APK have separate storage. Installing the APK does not automatically transfer the preview's records or its storage key.
