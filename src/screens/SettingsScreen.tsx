@@ -27,7 +27,7 @@ export function SettingsScreen({ onReset, onExport, onImport, backupBusy, hasAct
       <Check size={23} color={colors.deepGreen} />
       <AppText variant="heading">Private by default</AppText>
       <AppText style={styles.muted}>{encrypted ? 'Goals, check-ins, and sessions are encrypted on this device, with the key protected by your device. No account, ads, or analytics.' : 'Goals and check-ins are saved locally. No account, ads, or analytics. Expo Go and browser previews do not encrypt local data.'}</AppText>
-      <AppText variant="caption">Removing the app or clearing browser storage may remove this data.</AppText>
+      <AppText variant="caption">Closing recent apps should keep saved progress. Wait for “Saved on this device” after making changes. Uninstalling or clearing app data removes local records.</AppText>
     </PaperCard>
     <PaperCard style={styles.card}>
       <Download size={23} color={colors.deepGreen} />
@@ -46,7 +46,7 @@ export function SettingsScreen({ onReset, onExport, onImport, backupBusy, hasAct
     <AppText variant="heading">Your data</AppText>
     <AppText style={styles.muted}>Start fresh whenever you want. This removes goals, progress, and sessions from this device.</AppText>
     <TextButton label="Delete all my app data" onPress={onReset} disabled={backupBusy} />
-    <AppText variant="caption">Elsewhere · Android beta · 0.2.0</AppText>
+    <AppText variant="caption">Elsewhere · Android beta · 0.2.1 · build 4</AppText>
   </View>;
 }
 

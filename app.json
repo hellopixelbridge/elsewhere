@@ -2,7 +2,7 @@
   "expo": {
     "name": "Elsewhere",
     "slug": "elsewhere-focus",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#f8f6ef",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.pixbie.elsewhere",
-      "versionCode": 3,
+      "versionCode": 4,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",

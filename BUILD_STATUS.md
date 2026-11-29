@@ -1,5 +1,17 @@
 # Build status
 
+## Android persistence correction 0.2.1 — 29 November 2026
+
+- Internal APK build completed: [EAS build 04e19ad3](https://expo.dev/accounts/pixbie/projects/elsewhere-focus/builds/04e19ad3-4b7f-499c-a7a0-95afb14c375f). APK: 77,779,092 bytes. The APK manifest, ZIP directory, and Hermes header were checked through bounded range reads. A full APK hash, whole-archive CRC, and cryptographic signature verification were not performed. All Expo Doctor checks passed in EAS, and the cloud post-install hook passed TypeScript and all 73 tests against the locked dependencies. The specific recent-apps regression still needs confirmation on the user's phone.
+
+- Corrected the native encryption adapter: Expo Crypto 57.0.4's Android `fromCombined` constructor requires a `Uint8Array`, despite its public TypeScript signature accepting a base64 string. The adapter now decodes stored base64 into bytes before creating sealed data. The previous string call could reject encryption verification and prevent writes while optimistic edits remained visible in memory.
+- Added a native cipher factory and stricter bridge-contract tests using real Node AES-GCM and Android's byte-only constructor requirement. The original string call failed five of six new tests; the corrected call passes all six. A fresh cipher/repository restores a personal goal, its five-page check-in, and a completed session without rewriting stored bytes or replacing the protected key.
+- Local TypeScript and all 73 tests passed before the SDK patch refresh. The locked SDK 57 patches include Expo 57.0.34 and Core 57.0.26. The Core archive could not be downloaded reliably on this computer, so the EAS post-install hook repeats TypeScript and the full test suite against the locked dependencies on the build server. These tests model the native argument contract; they do not execute the Android bridge or prove physical-device persistence.
+- The app now shows “Saving changes…” until its queued write succeeds, then “Saved on this device.” Failed writes retain the existing retry notice. Encryption format, storage identifiers, application ID, and backup format are unchanged.
+- Release target: Android version `0.2.1`, version code `4`, using the existing signing credentials. Physical verification must create a goal and check-in, wait for the saved indicator, remove the app from recent apps, and reopen it to compare the exact total. Test process termination separately from simply backgrounding.
+- Supplied backup files were validated locally. They contain no personal goals/check-ins; one contains two completed sessions. Those files cannot recover goal records that they do not contain. User backup contents are not committed or uploaded.
+
+
 ## Android beta 0.2.0 — 21 October 2026
 
 - Corrected the removed SDK 57 top-level `splash` setting using the matching `expo-splash-screen` plugin, preserving the original cream background and artwork. Both local Expo Doctor 1.21.5 and the replacement EAS build passed all 21 checks. TypeScript and all 67 tests passed again. Build 2 completed with the schema warning; build 3 replaces it. Release splash appearance still needs a physical-device cold launch.

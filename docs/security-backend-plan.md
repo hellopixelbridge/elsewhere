@@ -1,6 +1,6 @@
 # Elsewhere: security and backend plan
 
-**Updated 21 October 2026 for version 0.2.0.** This records the implemented source and its verification limits, followed by proposed backend work. The internal Android APK build completed and its downloaded manifest was inspected. Native encryption has not been verified on a physical device. This is not a penetration test, dependency audit, or production-security certification; see `../BUILD_STATUS.md` for the build record.
+**Updated 29 November 2026 for version 0.2.1.** This records the implemented source and its verification limits, followed by proposed backend work. The internal Android APK build completed and its downloaded manifest was inspected. Native encryption has not been verified on a physical device. This is not a penetration test, dependency audit, or production-security certification; see `../BUILD_STATUS.md` for the build record.
 
 ## Historical baseline: 20 October 2026
 
@@ -33,11 +33,17 @@ Protect the backup because it includes readable personal text. Losing the protec
 
 ## Build identity and verification limits
 
-The application ID is `com.pixbie.elsewhere`, Android version code `2`, app version `0.2.0`. It is linked to Expo developer owner `pixbie` and EAS project `a1c0e944-8419-4576-85ec-b27cc593a5aa`. That developer account is for building/signing the app; it does not create app-user accounts or a user-data backend. Protect developer access and signing credentials. The internal `preview` APK build completed and its artifact passed static identity/configuration checks. Signing-block structure was inspected without independent cryptographic signature verification. Physical installation and native behavior remain untested; no store release was made.
+The application ID is `com.pixbie.elsewhere`, Android version code `4`, app version `0.2.1`. It is linked to Expo developer owner `pixbie` and EAS project `a1c0e944-8419-4576-85ec-b27cc593a5aa`. That developer account is for building/signing the app; it does not create app-user accounts or a user-data backend. Protect developer access and signing credentials. The internal `preview` APK build completed and its artifact passed static identity/configuration checks. Signing-block structure was inspected without independent cryptographic signature verification. Physical installation and native behavior remain untested; no store release was made.
 
 Automated wrapper tests exercise real Node AES-256-GCM, authentication failures, nonce variation, exact-byte migration, failed key persistence/readback, missing/invalid keys, explicit recovery, serialized writes, and reset. Mocked native-module checks exercise bridge calls and protection-mode selection. These are useful source checks; they do not execute Expo Crypto or SecureStore on Android hardware or establish hardware-backed key behavior. Native installation, lifecycle/locking, device backup/restore, uninstall/reinstall, key loss, and deletion must be checked on the signed APK before broad testing.
 
 App blocking, notification reminders, native restriction adapters, and platform permission/entitlement validation remain separate outstanding work. A backend does not implement device enforcement.
+
+## Android save correction in 0.2.1
+
+The installed SDK 57 Android sealed-data constructor accepts a Uint8Array, while its TypeScript API advertises base64 strings too. The original adapter supplied a string, which could make encryption verification fail before any storage write. Version 0.2.1 decodes base64 to bytes first, retaining the same envelope, key names, authenticated context, and storage record. It shows Saving changes until persistence succeeds, then Saved on this device. A failed save still offers retry and export.
+
+Six stricter bridge-contract regressions use real Node AES-GCM and the Android byte-only constructor requirement; the old string call failed five tests. The complete suite has 73 passing tests, including a fresh repository restoring a personal goal, five-page check-in, and completed session. This is evidence for the code correction, not physical-device bridge/keystore verification. Removing the app from recent apps and reopening it must preserve an acknowledged save; testing that exact action on the signed replacement APK is still required.
 
 ## Optional cloud backend when backup/sync is needed
 

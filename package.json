@@ -1,6 +1,6 @@
 {
   "name": "elsewhere",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -10,18 +10,19 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/domain/*.test.ts src/services/*.test.ts",
-    "export": "expo export --platform all"
+    "export": "expo export --platform all",
+    "eas-build-post-install": "npm run typecheck && npm test"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
-    "expo": "~57.0.30",
-    "expo-constants": "57.0.22",
+    "expo": "57.0.34",
+    "expo-constants": "57.0.25",
     "expo-crypto": "57.0.4",
     "expo-document-picker": "57.0.3",
     "expo-file-system": "57.0.7",
     "expo-secure-store": "57.0.4",
-    "expo-sharing": "57.0.23",
-    "expo-splash-screen": "57.0.10",
+    "expo-sharing": "57.0.27",
+    "expo-splash-screen": "57.0.12",
     "expo-status-bar": "~57.0.1",
     "lucide-react-native": "1.59.0",
     "react": "19.2.3",

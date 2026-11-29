@@ -1,6 +1,6 @@
 # Elsewhere
 
-A native-target iPhone and Android app built with React Native and Expo SDK 57. It uses the approved Bold editorial direction: cream, deep green, lime, confident typography, and native book-and-paper artwork. Version **0.2.0** adds portable backups and encrypted storage for standalone native builds. The current delivery target is an Android beta.
+A native-target iPhone and Android app built with React Native and Expo SDK 57. It uses the approved Bold editorial direction: cream, deep green, lime, confident typography, and native book-and-paper artwork. Version **0.2.1** corrects an Android encryption bridge argument and shows when changes have been saved. Version 0.2.0 introduced portable backups and encrypted storage for standalone native builds. The current delivery target is an Android beta.
 
 ## What works
 
@@ -27,7 +27,7 @@ npm start
 
 Open the development QR code with an Expo Go installation compatible with SDK 57, on the same network as the computer. If Expo Go requires account sign-in, follow its normal setup. See [Expo environment setup](https://docs.expo.dev/get-started/set-up-your-environment/) and [Expo version compatibility](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/).
 
-On the original Codex Windows workspace, dependencies have already been installed. `Start-App.cmd` starts the local development server using the bundled Node runtime when available, or Node on PATH. Its workspace cache paths are conveniences for that checkout. The launcher does not install missing dependencies, restart the internet preview, or sign into accounts. A fresh clone needs `npm ci` first. Press `w` in the development terminal for the browser companion preview.
+On the original Codex Windows workspace, the current local dependency refresh is incomplete because the large Expo Core archive could not be downloaded reliably. Run `npm ci` successfully before using the local preview. The signed replacement is validated and built independently in EAS. `Start-App.cmd` starts the local development server using the bundled Node runtime when available, or Node on PATH. Its workspace cache paths are conveniences for that checkout. The launcher does not install missing dependencies, restart the internet preview, or sign into accounts. A fresh clone needs `npm ci` first. Press `w` in the development terminal for the browser companion preview.
 
 For an Android phone on a reachable local network, `Start-Android.cmd` starts Expo Go development in offline mode using existing dependencies. Scan its QR inside a compatible Expo Go installation; Expo provides an [official SDK 57 Android download](https://expo.dev/go?platform=android&device=true&sdkVersion=57). A new network address requires a fresh QR. This launcher cannot make an unreachable hotspot/LAN address accessible to the phone.
 
@@ -48,11 +48,13 @@ npx expo-doctor@latest
 npm run export
 ```
 
+EAS builds run `npm run typecheck && npm test` in the post-install hook, against the dependencies installed from the lockfile. A failing check stops the build before APK compilation.
+
 The tests cover domain rules, backup validation, Unicode limits, imported timer handling, serialized writes, durable replacement, migration failures, key loss, authenticated-encryption tampering, retries, and reset recovery. Encryption-wrapper tests use real Node AES-256-GCM; native bridge checks use mocked Expo modules. These do not verify real SecureStore, device-key behavior, or Expo Crypto on Android hardware. See `BUILD_STATUS.md` for the checks actually completed. TypeScript and JavaScript/Hermes compilation do not establish that a signed device binary has been built or tested.
 
 ## Native builds
 
-The configured Android application ID and iOS bundle ID are `com.pixbie.elsewhere`. Android `versionCode` is `3`; the app version is `0.2.0`. The project belongs to Expo developer account `pixbie`, with EAS project ID `a1c0e944-8419-4576-85ec-b27cc593a5aa`. This developer build account is separate from the app: people using Elsewhere do not sign in or create an account.
+The configured Android application ID and iOS bundle ID are `com.pixbie.elsewhere`. Android `versionCode` is `4`; the app version is `0.2.1`. The project belongs to Expo developer account `pixbie`, with EAS project ID `a1c0e944-8419-4576-85ec-b27cc593a5aa`. This developer build account is separate from the app: people using Elsewhere do not sign in or create an account.
 
 The native launch screen uses the SDK 57 `expo-splash-screen` config plugin, with the original cream background and transparent mark. The obsolete top-level `splash` configuration was removed. It hides automatically when the app is ready; verify its appearance with a cold launch of a release APK. [Expo SDK 57 splash-screen configuration](https://docs.expo.dev/versions/v57.0.0/sdk/splash-screen/#configuration).
 
@@ -64,7 +66,7 @@ npx eas-cli login                 # If not already signed in to an authorized ac
 npx eas-cli build --platform android --profile preview
 ```
 
-Follow EAS's normal signing prompts and protect the developer account and signing credentials. Do not commit access tokens or signing keys. The [internal Android beta build](https://expo.dev/accounts/pixbie/projects/elsewhere-focus/builds/bdca76d4-ecec-496d-ad0e-0a8514b4cb24) completed on 21 October 2026. Its downloaded APK passed identity, backup/debug flags, and permission inspection. Native installation, encryption, and lifecycle behavior still require physical-device testing. See `BUILD_STATUS.md` for artifact details and verification limits. No Google Play, App Store, or TestFlight release was made.
+Follow EAS's normal signing prompts and protect the developer account and signing credentials. Do not commit access tokens or signing keys. The [internal Android beta build](https://expo.dev/accounts/pixbie/projects/elsewhere-focus/builds/04e19ad3-4b7f-499c-a7a0-95afb14c375f) completed on 21 October 2026. Its downloaded APK passed identity, backup/debug flags, and permission inspection. Native installation, encryption, and lifecycle behavior still require physical-device testing. See `BUILD_STATUS.md` for artifact details and verification limits. No Google Play, App Store, or TestFlight release was made.
 
 Expo can also generate native projects with `npx expo prebuild`. Local Android builds require the Android SDK; local iPhone builds require macOS/Xcode.
 
